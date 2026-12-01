@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Gradient Studio</title>
+<script>
+  try {
+    const savedTheme = localStorage.getItem('gradient-studio-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+  } catch (e) {}
+</script>
+<link rel="icon" id="favicon" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+          sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+        }
+      }
+    }
+  }
+</script>
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  /* Custom Minimalist Scrollbar */
+  .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+  .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+  .custom-scroll::-webkit-scrollbar-thumb {
+    background: rgba(113, 113, 122, 0.25);
+    border-radius: 9999px;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(113, 113, 122, 0.45);
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Studio Dot Grid */
+  .studio-grid {
+    background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  html.dark .studio-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  }
+
+  /* Range Slider */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(113, 113, 122, 0.28);
+    outline: none;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: #18181b;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  html.dark input[type="range"]::-webkit-slider-thumb {
+    background: #fafafa;
+    border: 2px solid #09090b;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 2px 6px rgba(0, 0, 0, 0.6);
+  }
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: #18181b;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+  html.dark input[type="range"]::-moz-range-thumb {
+    background: #fafafa;
+    border: 2px solid #09090b;
+  }
+
+  /* Number Input Spinner Removal */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] { -moz-appearance: textfield; }
+
+  /* Interactive Gradient Bar & Stops */
+  .gradient-stop {
+    position: absolute;
+    top: 100%;
+    transform: translate(-50%, 8px);
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    border: 2px solid #ffffff;
+    cursor: grab;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.15);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    z-index: 2;
+    touch-action: none;
+  }
+  .gradient-stop::before {
+    content: '';
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1.5px;
+    height: 7px;
+    background: #71717a;
+    border-radius: 1px;
+  }
+  .gradient-stop::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 9999px;
+  }
+  .gradient-stop:hover {
+    transform: translate(-50%, 8px) scale(1.18);
+  }
+  .gradient-stop.active {
+    box-shadow: 0 0 0 2px #18181b, 0 0 0 4px rgba(24, 24, 27, 0.25), 0 4px 10px rgba(0, 0, 0, 0.35);
+  }
+  html.dark .gradient-stop.active {
+    box-shadow: 0 0 0 2px #09090b, 0 0 0 4px rgba(255, 255, 255, 0.85), 0 4px 12px rgba(0, 0, 0, 0.6);
+  }
+  .gradient-stop:active { cursor: grabbing; }
+
+  /* Mesh Points Overlay */
+  .mesh-point {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    border: 2.5px solid #ffffff;
+    transform: translate(-50%, -50%);
+    cursor: grab;
+    pointer-events: auto;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    touch-action: none;
+  }
+  .mesh-point::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 9999px;
+  }
+  .mesh-point:hover {
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+  .mesh-point.active {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 2px #ffffff, 0 0 0 5px rgba(255, 255, 255, 0.3);
+  }
+  .mesh-point:active { cursor: grabbing; }
+
+  /* Segmented Controls */
+  .seg-btn.active {
+    background: #ffffff;
+    color: #09090b;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.04);
+  }
+  html.dark .seg-btn.active {
+    background: #27272a;
+    color: #fafafa;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* Inspector Tabs */
+  .inspector-tab.active {
+    background: #ffffff;
+    color: #09090b;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+  html.dark .inspector-tab.active {
+    background: #27272a;
+    color: #fafafa;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Preset Category Chips */
+  .cat-chip.active {
+    background: #18181b;
+    color: #fafafa;
+    border-color: #18181b;
+  }
+  html.dark .cat-chip.active {
+    background: #fafafa;
+    color: #09090b;
+    border-color: #fafafa;
+  }
+
+  /* Preset Card Active */
+  .preset-card.active {
+    border-color: #18181b;
+    box-shadow: 0 0 0 1px #18181b;
+  }
+  html.dark .preset-card.active {
+    border-color: #fafafa;
+    box-shadow: 0 0 0 1px #fafafa;
+  }
+  .preset-card:hover .preset-del-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Color Row Active */
+  .color-row.active {
+    border-color: rgba(24, 24, 27, 0.35);
+    background: #ffffff;
+  }
+  html.dark .color-row.active {
+    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(39, 39, 42, 0.65);
+  }
+
+  /* Toggle Switch */
+  .toggle-row.on .toggle-switch {
+    background: #18181b;
+    border-color: #18181b;
+  }
+  html.dark .toggle-row.on .toggle-switch {
+    background: #fafafa;
+    border-color: #fafafa;
+  }
+  .toggle-row.on .toggle-dot {
+    transform: translateX(16px);
+    background: #ffffff;
+  }
+  html.dark .toggle-row.on .toggle-dot {
+    background: #09090b;
+  }
+
+  /* Color Picker Popup */
+  .color-picker-backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+  .color-picker-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .color-picker {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .color-picker.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  @media (max-width: 640px) {
+    .color-picker {
+      top: 50% !important;
+      left: 50% !important;
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+    .color-picker.open {
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  .sv-area::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to right, #fff, transparent);
+  }
+  .sv-area::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to top, #000, transparent);
+  }
+  .hue-bar {
+    background: linear-gradient(to right,
+      hsl(0,100%,50%), hsl(60,100%,50%), hsl(120,100%,50%),
+      hsl(180,100%,50%), hsl(240,100%,50%), hsl(300,100%,50%), hsl(360,100%,50%));
+  }
+
+  /* Toast */
+  .toast {
+    transform: translateX(-50%) translateY(100px);
+    opacity: 0;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  /* Theme Icon Visibility */
+  html:not(.dark) .moon-icon { display: none; }
+  html.dark .sun-icon { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans antialiased overflow-hidden selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
+
+  <div class="flex flex-col h-screen h-[100dvh]">
+
+    <!-- Minimalist Top Header -->
+    <header class="h-14 px-5 lg:px-7 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.06] bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl z-20 shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-5 h-5 rounded-full transition-all duration-500 ring-1 ring-black/10 dark:ring-white/15" id="brand-mark"></div>
+        <span class="font-serif italic text-2xl tracking-tight leading-none select-none">Gradient Studio</span>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="hidden md:flex items-center gap-4 font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+          <span class="flex items-center gap-1.5">
+            <kbd class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 text-[9px]">R</kbd>
+            Random
+          </span>
+          <span class="flex items-center gap-1.5">
+            <kbd class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 text-[9px]">M</kbd>
+            Mesh
+          </span>
+          <span class="flex items-center gap-1.5">
+            <kbd class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 text-[9px]">D</kbd>
+            Export
+          </span>
+        </div>
+
+        <div class="h-4 w-px bg-zinc-200 dark:bg-white/10 hidden md:block"></div>
+
+        <a href="https://github.com/akshdeepsingh7/gradient-studio" target="_blank" rel="noopener noreferrer" title="View source on GitHub" aria-label="GitHub repository"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-white/10 text-zinc-600 dark:text-zinc-300 text-[11px] font-mono uppercase tracking-wider transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+          <span class="hidden sm:inline">GitHub</span>
+        </a>
+
+        <button id="theme-toggle" title="Toggle Light/Dark mode (T)" aria-label="Toggle theme"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-white/10 text-zinc-600 dark:text-zinc-300 text-[11px] font-mono uppercase tracking-wider transition-colors cursor-pointer">
+          <svg class="sun-icon w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="moon-icon w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span id="theme-label">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col lg:grid lg:grid-cols-[1fr_390px] min-h-0 overflow-hidden">
+
+      <!-- Canvas Preview Stage -->
+      <section class="preview-area studio-grid relative flex-none h-[38dvh] min-h-[210px] max-h-[340px] lg:h-auto lg:max-h-none lg:flex-1 flex flex-col items-center justify-center p-4 lg:p-10 overflow-hidden">
+        <!-- Ambient Glow -->
+        <div id="ambient" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] lg:w-[760px] lg:h-[760px] rounded-full blur-[110px] lg:blur-[150px] opacity-25 dark:opacity-20 pointer-events-none transition-colors duration-700 z-0" style="background: #FF006E;"></div>
+
+        <div class="relative z-10 flex flex-col items-center gap-3 lg:gap-5 w-full">
+          <div id="canvas-container" class="relative rounded-xl overflow-hidden bg-white dark:bg-zinc-900 ring-1 ring-black/10 dark:ring-white/10 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.3)] dark:shadow-[0_40px_90px_-18px_rgba(0,0,0,0.85)] touch-none">
+            <canvas id="canvas" class="block"></canvas>
+            <div class="mesh-overlay absolute inset-0 pointer-events-none z-10" id="mesh-overlay"></div>
+          </div>
+
+          <!-- Floating Museum Placard Metadata -->
+          <div class="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white/80 dark:bg-zinc-900/75 backdrop-blur-md border border-zinc-200/80 dark:border-white/10 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 shadow-sm">
+            <span id="meta-dimensions" class="text-zinc-800 dark:text-zinc-200 font-medium">3840 × 2160</span>
+            <span class="w-1 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
+            <span id="meta-format">PNG</span>
+            <span class="w-1 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
+            <span id="meta-size">~ 2.4 MB</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Inspector Panel -->
+      <aside id="controls-panel" class="flex-1 lg:flex-none flex flex-col min-h-0 border-t lg:border-t-0 lg:border-l border-zinc-200/80 dark:border-white/[0.06] bg-white dark:bg-zinc-950 z-10 rounded-t-2xl lg:rounded-none shadow-[0_-12px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_-12px_32px_rgba(0,0,0,0.5)] lg:shadow-none">
+
+        <!-- Inspector Top Tab Switcher -->
+        <div class="px-5 pt-3.5 pb-3 border-b border-zinc-200/70 dark:border-white/[0.06] shrink-0">
+          <div class="w-8 h-1 rounded-full bg-zinc-300 dark:bg-zinc-800 mx-auto mb-3 lg:hidden"></div>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/60 dark:border-white/[0.05]" id="inspector-tabs" role="tablist">
+            <button class="inspector-tab active py-1.5 rounded-lg text-xs font-medium tracking-wide text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-tab="studio" role="tab" aria-selected="true">Studio</button>
+            <button class="inspector-tab py-1.5 rounded-lg text-xs font-medium tracking-wide text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-tab="presets" role="tab" aria-selected="false">Presets</button>
+          </div>
+        </div>
+
+        <!-- Scrollable Inspector Body -->
+        <div id="inspector-scroll" class="flex-1 overflow-y-auto custom-scroll px-5 py-5 space-y-6">
+
+          <!-- STUDIO TAB -->
+          <div id="tab-studio" class="space-y-6">
+
+            <!-- Mode -->
+            <div id="sec-mode" class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Mode</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/60 dark:border-white/[0.05]" id="mode-group">
+                <button class="seg-btn active py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-mode="gradient">Gradient</button>
+                <button class="seg-btn py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-mode="mesh">Mesh</button>
+              </div>
+            </div>
+
+            <!-- Colors / Stops -->
+            <div id="colors-group" class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span id="colors-label" class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Color Stops</span>
+                <span id="stop-count" class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">3 stops</span>
+              </div>
+
+              <div class="relative pb-8 px-2.5" id="gradient-bar-wrap">
+                <div class="relative h-9 rounded-xl cursor-copy border border-black/10 dark:border-white/10 shadow-inner touch-none" id="gradient-bar"></div>
+              </div>
+
+              <div class="flex flex-col gap-2" id="color-list"></div>
+
+              <button id="add-color" class="w-full py-2.5 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 hover:border-solid text-[11px] font-medium uppercase tracking-widest text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all cursor-pointer">
+                + Add Stop
+              </button>
+            </div>
+
+            <div class="h-px bg-zinc-200/70 dark:bg-white/[0.06]"></div>
+
+            <!-- Gradient Style -->
+            <div id="style-group" class="space-y-2.5">
+              <span class="block text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Style</span>
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/60 dark:border-white/[0.05]" id="type-group">
+                <button class="seg-btn active py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-type="linear">Linear</button>
+                <button class="seg-btn py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-type="radial">Radial</button>
+                <button class="seg-btn py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-type="conic">Conic</button>
+              </div>
+            </div>
+
+            <!-- Angle -->
+            <div id="angle-group" class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Angle</span>
+                <span id="angle-value" class="font-mono text-[11px] text-zinc-600 dark:text-zinc-300">90°</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input type="range" id="angle" min="0" max="360" value="90" step="1" aria-label="Gradient angle" class="flex-1">
+                <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-white/[0.07]">
+                  <input type="number" id="angle-input" min="0" max="360" value="90" aria-label="Gradient angle degrees" class="w-8 bg-transparent text-center font-mono text-[11px] text-zinc-900 dark:text-zinc-100 outline-none">
+                  <span class="font-mono text-[11px] text-zinc-400">°</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mesh Softness -->
+            <div id="softness-group" class="space-y-2.5" style="display:none">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Softness</span>
+                <span id="softness-value" class="font-mono text-[11px] text-zinc-600 dark:text-zinc-300">50%</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input type="range" id="softness" min="10" max="150" value="50" step="1" aria-label="Mesh softness" class="flex-1">
+                <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-white/[0.07]">
+                  <input type="number" id="softness-input" min="10" max="150" value="50" aria-label="Mesh softness percentage" class="w-8 bg-transparent text-center font-mono text-[11px] text-zinc-900 dark:text-zinc-100 outline-none">
+                  <span class="font-mono text-[11px] text-zinc-400">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="h-px bg-zinc-200/70 dark:bg-white/[0.06]"></div>
+
+            <!-- Aspect Ratio -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Aspect Ratio</span>
+                <span id="ratio-value" class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">16:9</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/60 dark:border-white/[0.05]" id="ratio-group">
+                <button class="seg-btn py-1.5 rounded-lg text-[11px] font-mono text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-ratio="1:1">1:1</button>
+                <button class="seg-btn active py-1.5 rounded-lg text-[11px] font-mono text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-ratio="16:9">16:9</button>
+                <button class="seg-btn py-1.5 rounded-lg text-[11px] font-mono text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-ratio="9:16">9:16</button>
+                <button class="seg-btn py-1.5 rounded-lg text-[11px] font-mono text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-ratio="4:3">4:3</button>
+                <button class="seg-btn py-1.5 rounded-lg text-[11px] font-mono text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-ratio="3:2">3:2</button>
+                <button class="seg-btn py-1.5 rounded-lg text-[11px] font-mono text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-ratio="21:9">21:9</button>
+              </div>
+            </div>
+
+            <!-- Quality -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Resolution</span>
+                <span id="quality-value" class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">High · 2x</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/60 dark:border-white/[0.05]" id="quality-group">
+                <button class="seg-btn py-1.5 rounded-lg text-[11px] font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-quality="0.5">Low</button>
+                <button class="seg-btn py-1.5 rounded-lg text-[11px] font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-quality="1">Med</button>
+                <button class="seg-btn active py-1.5 rounded-lg text-[11px] font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-quality="2">High</button>
+                <button class="seg-btn py-1.5 rounded-lg text-[11px] font-medium text-zinc-500 dark:text-zinc-400 transition-all cursor-pointer" data-quality="3">Ultra</button>
+              </div>
+            </div>
+
+            <!-- Grain Effect -->
+            <div class="space-y-3">
+              <span class="block text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Texture</span>
+              <div id="grain-toggle" role="switch" aria-checked="false" tabindex="0" class="toggle-row flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-white/[0.06] hover:border-zinc-300 dark:hover:border-white/15 cursor-pointer transition-colors">
+                <span class="text-xs font-medium text-zinc-800 dark:text-zinc-200">Film Grain</span>
+                <div class="toggle-switch w-9 h-5 rounded-full bg-zinc-300 dark:bg-zinc-700 border border-zinc-300 dark:border-zinc-600 relative transition-colors">
+                  <div class="toggle-dot absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white dark:bg-zinc-300 transition-transform shadow-sm"></div>
+                </div>
+              </div>
+              <div id="grain-control" style="display:none;" class="pt-1">
+                <div class="flex items-center gap-3">
+                  <input type="range" id="grain-intensity" min="0" max="100" value="30" aria-label="Grain intensity" class="flex-1">
+                  <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-white/[0.07]">
+                    <input type="number" id="grain-value-input" min="0" max="100" value="30" aria-label="Grain percentage" class="w-8 bg-transparent text-center font-mono text-[11px] text-zinc-900 dark:text-zinc-100 outline-none">
+                    <span class="font-mono text-[11px] text-zinc-400">%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="h-px bg-zinc-200/70 dark:bg-white/[0.06]"></div>
+
+            <!-- Quick Actions -->
+            <div id="sec-actions" class="space-y-2.5 pb-2">
+              <span class="block text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Transform</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button id="reverse-btn" title="Reverse color order (V)" class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-zinc-100/70 hover:bg-zinc-200/70 dark:bg-zinc-900/70 dark:hover:bg-zinc-800 border border-zinc-200/70 dark:border-white/[0.06] text-[10px] font-medium tracking-wider uppercase text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer active:scale-[0.97]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                  Reverse
+                </button>
+                <button id="invert-btn" title="Invert colors (I)" class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-zinc-100/70 hover:bg-zinc-200/70 dark:bg-zinc-900/70 dark:hover:bg-zinc-800 border border-zinc-200/70 dark:border-white/[0.06] text-[10px] font-medium tracking-wider uppercase text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer active:scale-[0.97]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"/></svg>
+                  Invert
+                </button>
+                <button id="distribute-btn" title="Evenly space colors" class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-zinc-100/70 hover:bg-zinc-200/70 dark:bg-zinc-900/70 dark:hover:bg-zinc-800 border border-zinc-200/70 dark:border-white/[0.06] text-[10px] font-medium tracking-wider uppercase text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer active:scale-[0.97]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><circle cx="7" cy="12" r="2" fill="currentColor"/><circle cx="17" cy="12" r="2" fill="currentColor"/></svg>
+                  Space
+                </button>
+                <button id="rotate-btn" title="Rotate angle by 180°" class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-zinc-100/70 hover:bg-zinc-200/70 dark:bg-zinc-900/70 dark:hover:bg-zinc-800 border border-zinc-200/70 dark:border-white/[0.06] text-[10px] font-medium tracking-wider uppercase text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer active:scale-[0.97]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  Rotate
+                </button>
+                <button id="shuffle-btn" title="Shuffle color order (S)" class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-zinc-100/70 hover:bg-zinc-200/70 dark:bg-zinc-900/70 dark:hover:bg-zinc-800 border border-zinc-200/70 dark:border-white/[0.06] text-[10px] font-medium tracking-wider uppercase text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer active:scale-[0.97]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                  Shuffle
+                </button>
+                <button id="shift-hue-btn" title="Shift color hues" class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-zinc-100/70 hover:bg-zinc-200/70 dark:bg-zinc-900/70 dark:hover:bg-zinc-800 border border-zinc-200/70 dark:border-white/[0.06] text-[10px] font-medium tracking-wider uppercase text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer active:scale-[0.97]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+                  Hue +45°
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PRESETS TAB -->
+          <div id="tab-presets" class="hidden space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Curated Collection</span>
+              <span id="preset-count" class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">16 presets</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pb-1" id="preset-categories">
+              <button class="cat-chip active px-3 py-1 rounded-full text-[11px] font-medium border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 whitespace-nowrap transition-all cursor-pointer" data-cat="all">All</button>
+              <button class="cat-chip px-3 py-1 rounded-full text-[11px] font-medium border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 whitespace-nowrap transition-all cursor-pointer" data-cat="Vibrant">Vibrant</button>
+              <button class="cat-chip px-3 py-1 rounded-full text-[11px] font-medium border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 whitespace-nowrap transition-all cursor-pointer" data-cat="Dark">Dark</button>
+              <button class="cat-chip px-3 py-1 rounded-full text-[11px] font-medium border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 whitespace-nowrap transition-all cursor-pointer" data-cat="Pastel">Pastel</button>
+              <button class="cat-chip px-3 py-1 rounded-full text-[11px] font-medium border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 whitespace-nowrap transition-all cursor-pointer" data-cat="Minimal">Minimal</button>
+              <button class="cat-chip px-3 py-1 rounded-full text-[11px] font-medium border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 whitespace-nowrap transition-all cursor-pointer" data-cat="Custom">Custom</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5" id="presets-grid"></div>
+
+            <button id="save-preset-btn" class="w-full py-2.5 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 hover:border-solid text-[11px] font-medium uppercase tracking-widest text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all cursor-pointer">
+              + Save Current Preset
+            </button>
+          </div>
+        </div>
+
+        <!-- Sticky Export Dock -->
+        <div id="sec-export" class="p-4 lg:p-5 border-t border-zinc-200/80 dark:border-white/[0.06] bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl shrink-0 space-y-2">
+          <button id="download-btn" class="w-full py-3 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold uppercase tracking-[0.15em] flex items-center justify-center gap-2.5 transition-all cursor-pointer shadow-sm active:scale-[0.99]">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Download PNG
+          </button>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="download-svg" class="py-2 rounded-lg border border-zinc-200 dark:border-white/10 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-[10px] font-medium uppercase tracking-widest text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed">
+              SVG
+            </button>
+            <button id="copy-css" class="py-2 rounded-lg border border-zinc-200 dark:border-white/10 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-[10px] font-medium uppercase tracking-widest text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer">
+              Copy CSS
+            </button>
+            <button id="random-btn" class="py-2 rounded-lg border border-zinc-200 dark:border-white/10 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-[10px] font-medium uppercase tracking-widest text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer">
+              Random
+            </button>
+          </div>
+
+          <div class="pt-2 border-t border-zinc-200/60 dark:border-white/[0.05] flex items-center justify-center text-[10px] font-mono tracking-wider text-zinc-400 dark:text-zinc-500">
+            <span>Designed and developed by <a href="https://github.com/akshdeepsingh7" target="_blank" rel="noopener noreferrer" class="text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white underline underline-offset-2 decoration-zinc-300 dark:decoration-zinc-700 transition-colors">Akshdeep Singh</a></span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Color Picker Modal / Popover -->
+  <div class="color-picker-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-[1999]" id="picker-backdrop"></div>
+  <div class="color-picker fixed z-[2000] w-[min(296px,90vw)] sm:w-[256px] p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-2xl" id="color-picker" role="dialog" aria-modal="true" aria-label="Color Picker">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">Color Picker</span>
+      <button class="text-zinc-400 hover:text-zinc-900 dark:hover:text-white text-lg leading-none px-1 cursor-pointer" id="picker-close" aria-label="Close color picker">&times;</button>
+    </div>
+    <div class="sv-area relative w-full h-36 rounded-xl cursor-crosshair touch-none" id="sv-area">
+      <div class="sv-cursor absolute w-3.5 h-3.5 rounded-full border-2 border-white -translate-x-1/2 -translate-y-1/2 pointer-events-none shadow-md z-10" id="sv-cursor"></div>
+    </div>
+    <div class="hue-bar relative w-full h-3 rounded-full mt-3.5 cursor-pointer touch-none" id="hue-bar">
+      <div class="hue-cursor absolute top-1/2 w-4 h-4 rounded-full bg-white -translate-x-1/2 -translate-y-1/2 pointer-events-none shadow-md ring-1 ring-black/20" id="hue-cursor"></div>
+    </div>
+    <div class="flex items-center gap-2.5 mt-3.5">
+      <div class="w-8 h-8 rounded-lg border border-black/10 dark:border-white/15 shrink-0" id="picker-preview"></div>
+      <input type="text" id="picker-hex" maxlength="7" spellcheck="false" aria-label="Hex color"
+        class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-white/10 font-mono text-xs uppercase tracking-wider text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-400 dark:focus:border-zinc-500">
+    </div>
+  </div>
+
+  <!-- Minimalist Toast -->
+  <div class="toast fixed bottom-[132px] lg:bottom-6 left-1/2 px-4 py-2 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 text-[11px] font-medium uppercase tracking-widest shadow-xl pointer-events-none z-[2500] flex items-center gap-2 whitespace-nowrap" id="toast" role="status" aria-live="polite">Done</div>
+
+  <script>
+    function safeStorageGet(key, fallback) {
+      try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; }
+    }
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    const state = {
+      theme: safeStorageGet('gradient-studio-theme', 'dark'),
+      mode: 'gradient',
+      stops: [
+        { color: '#FF006E', position: 0 },
+        { color: '#FB5607', position: 50 },
+        { color: '#FFBE0B', position: 100 }
+      ],
+      meshPoints: [
+        { x: 0.15, y: 0.20, color: '#FF006E' },
+        { x: 0.85, y: 0.25, color: '#FB5607' },
+        { x: 0.50, y: 0.55, color: '#FFBE0B' },
+        { x: 0.20, y: 0.85, color: '#8338EC' },
+        { x: 0.80, y: 0.80, color: '#3A86FF' }
+      ],
+      meshSoftness: 50,
+      type: 'linear',
+      angle: 90,
+      ratio: '16:9',
+      quality: 2,
+      grain: 30,
+      grainEnabled: false,
+      activeStop: 0,
+      activeMeshPoint: 0
+    };
+
+    const ratios = {
+      '1:1':  { w: 1080, h: 1080 },
+      '16:9': { w: 1920, h: 1080 },
+      '9:16': { w: 1080, h: 1920 },
+      '4:3':  { w: 1440, h: 1080 },
+      '3:2':  { w: 1620, h: 1080 },
+      '21:9': { w: 2520, h: 1080 }
+    };
+
+    const qualityLabels = {
+      0.5: 'Low · 0.5x',
+      1:   'Medium · 1x',
+      2:   'High · 2x',
+      3:   'Ultra · 3x'
+    };
+
+    const presets = [
+      { name: 'Sunset', category: 'Vibrant', colors: ['#FF006E', '#FB5607', '#FFBE0B'], type: 'linear', angle: 90 },
+      { name: 'Ocean', category: 'Dark', colors: ['#073B4C', '#118AB2', '#06D6A0'], type: 'linear', angle: 135 },
+      { name: 'Forest', category: 'Dark', colors: ['#264653', '#2A9D8F', '#E9C46A'], type: 'linear', angle: 45 },
+      { name: 'Cherry', category: 'Vibrant', colors: ['#9D0208', '#DC2F02', '#FFBA08'], type: 'linear', angle: 90 },
+      { name: 'Cosmic', category: 'Dark', colors: ['#03071E', '#6A040F', '#FFBA08'], type: 'radial', angle: 0 },
+      { name: 'Aurora', category: 'Pastel', colors: ['#001219', '#94D2BD', '#E9D8A6'], type: 'linear', angle: 180 },
+      { name: 'Mono', category: 'Minimal', colors: ['#22223B', '#9A8C98', '#F2E9E4'], type: 'linear', angle: 90 },
+      { name: 'Berry', category: 'Vibrant', colors: ['#EF476F', '#FFD166', '#06D6A0'], type: 'linear', angle: 135 },
+      { name: 'Ember', category: 'Dark', colors: ['#03071E', '#DC2F02', '#FFBA08'], type: 'linear', angle: 45 },
+      { name: 'Mint', category: 'Pastel', colors: ['#06FFA5', '#1B998B', '#22223B'], type: 'linear', angle: 90 },
+      { name: 'Peach', category: 'Pastel', colors: ['#FF9F1C', '#FFBF69', '#CBF3F0'], type: 'linear', angle: 45 },
+      { name: 'Vapor', category: 'Vibrant', colors: ['#F72585', '#B5179E', '#7209B7'], type: 'linear', angle: 180 },
+      { name: 'Cyber', category: 'Vibrant', colors: ['#00F5D4', '#7B2CBF', '#F72585'], type: 'linear', angle: 120 },
+      { name: 'Midnight', category: 'Dark', colors: ['#0F2027', '#203A43', '#2C5364'], type: 'linear', angle: 180 },
+      { name: 'Dawn', category: 'Pastel', colors: ['#FF9A9E', '#FECFEF', '#FEADA6'], type: 'linear', angle: 45 },
+      { name: 'Neon', category: 'Vibrant', colors: ['#3A86FF', '#8338EC', '#FF006E'], type: 'linear', angle: 60 }
+    ];
+
+    let customPresets = [];
+    try {
+      const parsed = JSON.parse(safeStorageGet('gradient-studio-custom-presets', '[]'));
+      if (Array.isArray(parsed)) customPresets = parsed;
+    } catch (e) {}
+    let currentPresetCategory = 'all';
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const gradientBar = document.getElementById('gradient-bar');
+    const colorList = document.getElementById('color-list');
+    const meshOverlay = document.getElementById('mesh-overlay');
+    const canvasContainer = document.getElementById('canvas-container');
+
+    // Inspector Tab Switcher
+    document.getElementById('inspector-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.inspector-tab');
+      if (!btn) return;
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.inspector-tab').forEach(b => {
+        const isTarget = b === btn;
+        b.classList.toggle('active', isTarget);
+        b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+      });
+      document.getElementById('tab-studio').classList.toggle('hidden', tab !== 'studio');
+      document.getElementById('tab-presets').classList.toggle('hidden', tab !== 'presets');
+      const scroller = document.getElementById('inspector-scroll');
+      if (scroller) scroller.scrollTop = 0;
+    });
+
+    function hexToRgb(hex) {
+      const m = hex.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
+      return m ? { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) } : { r: 0, g: 0, b: 0 };
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function lerpColor(c1, c2, t) {
+      const a = hexToRgb(c1);
+      const b = hexToRgb(c2);
+      return rgbToHex(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
+    }
+
+    function hsvToRgb(h, s, v) {
+      s /= 100; v /= 100;
+      const c = v * s;
+      const hp = h / 60;
+      const x = c * (1 - Math.abs(hp % 2 - 1));
+      let r, g, b;
+      if (hp < 1)      [r, g, b] = [c, x, 0];
+      else if (hp < 2) [r, g, b] = [x, c, 0];
+      else if (hp < 3) [r, g, b] = [0, c, x];
+      else if (hp < 4) [r, g, b] = [0, x, c];
+      else if (hp < 5) [r, g, b] = [x, 0, c];
+      else             [r, g, b] = [c, 0, x];
+      const m = v - c;
+      return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+    }
+
+    function rgbToHsv(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const d = max - min;
+      let h = 0;
+      if (d !== 0) {
+        if (max === r)      h = ((g - b) / d) % 6;
+        else if (max === g) h = (b - r) / d + 2;
+        else                h = (r - g) / d + 4;
+        h *= 60;
+        if (h < 0) h += 360;
+      }
+      const s = max === 0 ? 0 : (d / max) * 100;
+      const v = max * 100;
+      return { h, s, v };
+    }
+
+    const hexToHsv = hex => { const r = hexToRgb(hex); return rgbToHsv(r.r, r.g, r.b); };
+    const hsvToHex = (h, s, v) => { const r = hsvToRgb(h, s, v); return rgbToHex(r.r, r.g, r.b); };
+
+    function getDimensions() {
+      const base = ratios[state.ratio];
+      return {
+        w: Math.max(1, Math.round(base.w * state.quality)),
+        h: Math.max(1, Math.round(base.h * state.quality))
+      };
+    }
+
+    function getPreviewDimensions() {
+      const { w, h } = getDimensions();
+      const maxSide = state.mode === 'mesh' ? 640 : 1600;
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      return {
+        w: Math.max(1, Math.round(w * scale)),
+        h: Math.max(1, Math.round(h * scale))
+      };
+    }
+
+    function renderGradient(targetCtx, w, h) {
+      const sortedStops = [...state.stops].sort((a, b) => a.position - b.position);
+      let gradient;
+
+      if (state.type === 'linear') {
+        const angleRad = (state.angle - 90) * Math.PI / 180;
+        const cx = w / 2, cy = h / 2;
+        const len = Math.abs(w * Math.cos(angleRad)) + Math.abs(h * Math.sin(angleRad));
+        const halfLen = Math.max(1, len / 2);
+        gradient = targetCtx.createLinearGradient(
+          cx - Math.cos(angleRad) * halfLen,
+          cy - Math.sin(angleRad) * halfLen,
+          cx + Math.cos(angleRad) * halfLen,
+          cy + Math.sin(angleRad) * halfLen
+        );
+      } else if (state.type === 'radial') {
+        const cx = w / 2, cy = h / 2;
+        const r = Math.max(1, Math.max(w, h) / 2);
+        gradient = targetCtx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      } else {
+        if (typeof targetCtx.createConicGradient === 'function') {
+          const startAngle = (state.angle - 90) * Math.PI / 180;
+          gradient = targetCtx.createConicGradient(startAngle, w / 2, h / 2);
+        } else {
+          gradient = targetCtx.createLinearGradient(0, 0, w, h);
+        }
+      }
+
+      sortedStops.forEach(stop => {
+        const pos = Math.max(0, Math.min(1, stop.position / 100));
+        try { gradient.addColorStop(pos, stop.color); } catch (e) {}
+      });
+
+      targetCtx.fillStyle = gradient;
+      targetCtx.fillRect(0, 0, w, h);
+    }
+
+    function renderMesh(targetCtx, w, h) {
+      const points = state.meshPoints.map(p => ({
+        x: p.x * w,
+        y: p.y * h,
+        rgb: hexToRgb(p.color)
+      }));
+
+      if (points.length === 0) return;
+      if (points.length === 1) {
+        targetCtx.fillStyle = state.meshPoints[0].color;
+        targetCtx.fillRect(0, 0, w, h);
+        return;
+      }
+
+      const softness = state.meshSoftness / 100;
+      const radius = Math.max(1, Math.max(w, h) * softness);
+      const radiusSq = radius * radius;
+
+      const imgData = targetCtx.createImageData(w, h);
+      const data = imgData.data;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let r = 0, g = 0, b = 0, totalWeight = 0;
+          for (let i = 0; i < points.length; i++) {
+            const p = points[i];
+            const dx = x - p.x;
+            const dy = y - p.y;
+            const distSq = dx * dx + dy * dy;
+            const weight = 1 / (1 + distSq / radiusSq);
+            r += p.rgb.r * weight;
+            g += p.rgb.g * weight;
+            b += p.rgb.b * weight;
+            totalWeight += weight;
+          }
+          const idx = (y * w + x) * 4;
+          data[idx]     = r / totalWeight;
+          data[idx + 1] = g / totalWeight;
+          data[idx + 2] = b / totalWeight;
+          data[idx + 3] = 255;
+        }
+      }
+      targetCtx.putImageData(imgData, 0, 0);
+    }
+
+    function applyGrain(targetCtx, w, h, intensity) {
+      const imgData = targetCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const amount = intensity * 60;
+      for (let i = 0; i < data.length; i += 4) {
+        const noise = (Math.random() - 0.5) * amount;
+        data[i]     = Math.max(0, Math.min(255, data[i]     + noise));
+        data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + noise));
+        data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + noise));
+      }
+      targetCtx.putImageData(imgData, 0, 0);
+    }
+
+    function renderToCanvas(targetCtx, w, h) {
+      if (state.mode === 'gradient') {
+        renderGradient(targetCtx, w, h);
+      } else {
+        renderMesh(targetCtx, w, h);
+      }
+      if (state.grainEnabled && state.grain > 0) {
+        applyGrain(targetCtx, w, h, state.grain / 100);
+      }
+    }
+
+    function updateFavicon() {
+      const faviconEl = document.getElementById('favicon');
+      if (!faviconEl) return;
+      const off = document.createElement('canvas');
+      off.width = 64;
+      off.height = 64;
+      const offCtx = off.getContext('2d');
+      offCtx.save();
+      offCtx.beginPath();
+      offCtx.arc(32, 32, 30, 0, Math.PI * 2);
+      offCtx.clip();
+      renderToCanvas(offCtx, 64, 64);
+      offCtx.restore();
+      faviconEl.href = off.toDataURL('image/png');
+    }
+
+    function renderPreview() {
+      const { w, h } = getPreviewDimensions();
+      canvas.width = w;
+      canvas.height = h;
+      renderToCanvas(ctx, w, h);
+      updateCanvasDisplay();
+      updateMeta();
+      updateBrandMark();
+      updateAmbient();
+      renderMeshOverlay();
+      updateFavicon();
+    }
+
+    function renderExport(callback) {
+      const { w, h } = getDimensions();
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const offCtx = off.getContext('2d');
+      renderToCanvas(offCtx, w, h);
+      callback(off);
+    }
+
+    function updateCanvasDisplay() {
+      const base = ratios[state.ratio];
+      const aspectNum = base.w / base.h;
+      const previewArea = document.querySelector('.preview-area');
+      const isMobile = window.innerWidth < 1024;
+      const padW = isMobile ? 32 : 80;
+      const padH = isMobile ? 76 : 120;
+      const availableWidth  = Math.max(160, previewArea.clientWidth  - padW);
+      const availableHeight = Math.max(116, previewArea.clientHeight - padH);
+      const maxWidth  = Math.min(isMobile ? 500 : 760, availableWidth);
+      const maxHeight = availableHeight;
+
+      let displayW, displayH;
+      if (maxWidth / aspectNum <= maxHeight) {
+        displayW = maxWidth;
+        displayH = maxWidth / aspectNum;
+      } else {
+        displayH = maxHeight;
+        displayW = maxHeight * aspectNum;
+      }
+      canvas.style.width  = Math.round(displayW) + 'px';
+      canvas.style.height = Math.round(displayH) + 'px';
+    }
+
+    function updateMeta() {
+      const { w, h } = getDimensions();
+      document.getElementById('meta-dimensions').textContent = `${w} × ${h}`;
+      document.getElementById('ratio-value').textContent = state.ratio;
+      document.getElementById('quality-value').textContent = qualityLabels[state.quality];
+      document.getElementById('angle-value').textContent = `${state.angle}°`;
+      if (document.getElementById('angle-input')) document.getElementById('angle-input').value = state.angle;
+      if (document.getElementById('angle')) document.getElementById('angle').value = state.angle;
+      document.getElementById('softness-value').textContent = `${state.meshSoftness}%`;
+      if (document.getElementById('softness-input')) document.getElementById('softness-input').value = state.meshSoftness;
+      if (document.getElementById('softness')) document.getElementById('softness').value = state.meshSoftness;
+      document.getElementById('stop-count').textContent =
+        state.mode === 'gradient'
+          ? `${state.stops.length} stop${state.stops.length !== 1 ? 's' : ''}`
+          : `${state.meshPoints.length} point${state.meshPoints.length !== 1 ? 's' : ''}`;
+
+      const pixels = w * h;
+      const hasGrain = state.grainEnabled && state.grain > 0;
+      const factor = hasGrain ? 0.55 : 0.32;
+      const estimatedKB = (pixels * factor) / 1024;
+      document.getElementById('meta-size').textContent = estimatedKB > 1024
+        ? `~ ${(estimatedKB / 1024).toFixed(1)} MB`
+        : `~ ${Math.round(estimatedKB)} KB`;
+
+      const svgBtn = document.getElementById('download-svg');
+      const svgDisabled = state.mode === 'mesh' || state.type === 'conic';
+      svgBtn.disabled = svgDisabled;
+      svgBtn.title = svgDisabled ? 'SVG only available for linear/radial gradients' : '';
+    }
+
+    function updateBrandMark() {
+      const mark = document.getElementById('brand-mark');
+      let sorted;
+      if (state.mode === 'gradient') {
+        sorted = [...state.stops].sort((a, b) => a.position - b.position);
+      } else {
+        sorted = state.meshPoints.map((p, i) => ({ color: p.color, position: (i / (state.meshPoints.length - 1 || 1)) * 100 }));
+      }
+      const stops = sorted.map(s => `${s.color} ${s.position}%`).join(', ');
+      mark.style.background = `linear-gradient(135deg, ${stops})`;
+      const midColor = sorted[Math.floor(sorted.length / 2)].color;
+      const rgb = hexToRgb(midColor);
+      mark.style.boxShadow = `0 0 18px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.45)`;
+    }
+
+    function updateAmbient() {
+      let sorted;
+      if (state.mode === 'gradient') {
+        sorted = [...state.stops].sort((a, b) => a.position - b.position);
+      } else {
+        sorted = state.meshPoints.map(p => ({ color: p.color }));
+      }
+      const midColor = sorted[Math.floor(sorted.length / 2)].color;
+      document.getElementById('ambient').style.background = midColor;
+    }
+
+    function updateGradientBarBackground() {
+      const sortedStops = [...state.stops].sort((a, b) => a.position - b.position);
+      const stops = sortedStops.map(s => `${s.color} ${s.position}%`).join(', ');
+      let cssGradient;
+      if (state.type === 'linear')      cssGradient = `linear-gradient(90deg, ${stops})`;
+      else if (state.type === 'radial') cssGradient = `radial-gradient(circle, ${stops})`;
+      else                              cssGradient = `conic-gradient(from ${state.angle}deg, ${stops})`;
+      gradientBar.style.background = cssGradient;
+    }
+
+    function updateGradientBarVisuals() {
+      updateGradientBarBackground();
+      const thumbs = gradientBar.querySelectorAll('.gradient-stop');
+      state.stops.forEach((stop, i) => {
+        if (thumbs[i]) {
+          thumbs[i].style.left = `${stop.position}%`;
+          thumbs[i].style.background = stop.color;
+          thumbs[i].classList.toggle('active', i === state.activeStop);
+        }
+      });
+    }
+
+    function renderGradientBar() {
+      updateGradientBarBackground();
+
+      gradientBar.querySelectorAll('.gradient-stop').forEach(el => el.remove());
+      state.stops.forEach((stop, i) => {
+        const el = document.createElement('div');
+        el.className = 'gradient-stop' + (i === state.activeStop ? ' active' : '');
+        el.style.left = `${stop.position}%`;
+        el.style.background = stop.color;
+        el.dataset.index = i;
+        el.setAttribute('aria-label', `Color stop at ${stop.position}%`);
+        gradientBar.appendChild(el);
+        makeStopDraggable(el, i);
+      });
+
+      renderColorList();
+    }
+
+    function renderColorList() {
+      colorList.innerHTML = '';
+
+      if (state.mode === 'gradient') {
+        state.stops.forEach((stop, i) => {
+          const row = document.createElement('div');
+          row.className = 'color-row flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-zinc-100/70 dark:bg-zinc-900/70 border border-zinc-200/60 dark:border-white/[0.05] transition-colors' + (i === state.activeStop ? ' active' : '');
+          row.innerHTML = `
+            <div class="color-swatch w-7 h-7 rounded-lg border border-black/10 dark:border-white/15 cursor-pointer shrink-0 transition-transform hover:scale-105 active:scale-95" data-index="${i}" style="background: ${stop.color}" title="Open color picker"></div>
+            <input type="text" class="color-hex flex-1 min-w-0 bg-transparent font-mono text-xs uppercase tracking-wider text-zinc-900 dark:text-zinc-100 outline-none" value="${stop.color.toUpperCase()}" data-index="${i}" maxlength="7" spellcheck="false" aria-label="Hex color">
+            <div class="flex items-center gap-0.5 px-2 py-1 rounded-lg bg-white dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-white/10">
+              <input type="number" class="color-pos w-7 bg-transparent text-center font-mono text-[11px] text-zinc-800 dark:text-zinc-200 outline-none" value="${stop.position}" min="0" max="100" data-index="${i}" aria-label="Stop position">
+              <span class="font-mono text-[10px] text-zinc-400">%</span>
+            </div>
+            <button class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer" data-remove="${i}" ${state.stops.length <= 2 ? 'disabled' : ''} title="Remove stop" aria-label="Remove stop">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          `;
+          colorList.appendChild(row);
+        });
+        attachColorListEvents('gradient');
+      } else {
+        state.meshPoints.forEach((p, i) => {
+          const row = document.createElement('div');
+          row.className = 'color-row flex items-center gap-2 px-2.5 py-2 rounded-xl bg-zinc-100/70 dark:bg-zinc-900/70 border border-zinc-200/60 dark:border-white/[0.05] transition-colors' + (i === state.activeMeshPoint ? ' active' : '');
+          row.innerHTML = `
+            <div class="color-swatch w-7 h-7 rounded-lg border border-black/10 dark:border-white/15 cursor-pointer shrink-0 transition-transform hover:scale-105 active:scale-95" data-index="${i}" style="background: ${p.color}" title="Open color picker"></div>
+            <input type="text" class="color-hex flex-1 min-w-0 bg-transparent font-mono text-xs uppercase tracking-wider text-zinc-900 dark:text-zinc-100 outline-none" value="${p.color.toUpperCase()}" data-index="${i}" maxlength="7" spellcheck="false" aria-label="Hex color">
+            <input type="number" class="color-pos w-9 py-1 rounded-lg bg-white dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-white/10 text-center font-mono text-[11px] text-zinc-800 dark:text-zinc-200 outline-none" value="${Math.round(p.x*100)}" min="0" max="100" data-axis="x" data-index="${i}" aria-label="X position">
+            <input type="number" class="color-pos w-9 py-1 rounded-lg bg-white dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-white/10 text-center font-mono text-[11px] text-zinc-800 dark:text-zinc-200 outline-none" value="${Math.round(p.y*100)}" min="0" max="100" data-axis="y" data-index="${i}" aria-label="Y position">
+            <button class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer" data-remove="${i}" ${state.meshPoints.length <= 1 ? 'disabled' : ''} title="Remove point" aria-label="Remove point">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          `;
+          colorList.appendChild(row);
+        });
+        attachColorListEvents('mesh');
+      }
+    }
+
+    function attachColorListEvents(mode) {
+      colorList.querySelectorAll('.color-swatch').forEach(s => {
+        s.addEventListener('click', (e) => {
+          const i = +e.currentTarget.dataset.index;
+          openColorPicker(i, e.currentTarget);
+        });
+      });
+
+      colorList.querySelectorAll('.color-hex').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const i = +e.target.dataset.index;
+          let raw = e.target.value.trim().toUpperCase().replace(/[^0-9A-F]/g, '');
+          if (raw.length === 3) raw = raw.split('').map(c => c + c).join('');
+          if (raw.length === 6) {
+            const hex = '#' + raw;
+            if (mode === 'gradient') state.stops[i].color = hex;
+            else state.meshPoints[i].color = hex;
+            const swatch = e.target.closest('.color-row')?.querySelector('.color-swatch');
+            if (swatch) swatch.style.background = hex;
+            renderPreview();
+            if (mode === 'gradient') updateGradientBarVisuals();
+            else renderMeshOverlay();
+          }
+        });
+      });
+
+      colorList.querySelectorAll('.color-pos').forEach(input => {
+        input.addEventListener('input', (e) => {
+          if (e.target.value === '') return;
+          const i = +e.target.dataset.index;
+          const val = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+          if (mode === 'gradient') {
+            state.stops[i].position = val;
+          } else {
+            const axis = e.target.dataset.axis;
+            state.meshPoints[i][axis] = val / 100;
+          }
+          renderPreview();
+          if (mode === 'gradient') updateGradientBarVisuals();
+          else renderMeshOverlay();
+        });
+        input.addEventListener('blur', (e) => {
+          const i = +e.target.dataset.index;
+          if (mode === 'gradient') e.target.value = state.stops[i].position;
+          else e.target.value = Math.round(state.meshPoints[i][e.target.dataset.axis] * 100);
+        });
+      });
+
+      colorList.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const i = +e.currentTarget.dataset.remove;
+          if (picker.isOpen) closeColorPicker();
+          if (mode === 'gradient') {
+            if (state.stops.length <= 2) return;
+            state.stops.splice(i, 1);
+            if (state.activeStop >= state.stops.length) state.activeStop = state.stops.length - 1;
+          } else {
+            if (state.meshPoints.length <= 1) return;
+            state.meshPoints.splice(i, 1);
+            if (state.activeMeshPoint >= state.meshPoints.length) state.activeMeshPoint = state.meshPoints.length - 1;
+          }
+          renderPreview();
+          if (mode === 'gradient') renderGradientBar();
+          else renderColorList();
+        });
+      });
+    }
+
+    let dragStopIndex = null;
+    let justDragged = false;
+
+    function makeStopDraggable(el, index) {
+      const onStart = (e) => {
+        if (e.type === 'touchstart') e.preventDefault();
+        e.stopPropagation();
+        dragStopIndex = index;
+        state.activeStop = index;
+        document.body.style.cursor = 'grabbing';
+        gradientBar.querySelectorAll('.gradient-stop').forEach((s, idx) => s.classList.toggle('active', idx === index));
+        colorList.querySelectorAll('.color-row').forEach((r, idx) => r.classList.toggle('active', idx === index));
+      };
+      el.addEventListener('mousedown', onStart);
+      el.addEventListener('touchstart', onStart, { passive: false });
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      if (dragStopIndex === null) return;
+      justDragged = true;
+      const rect = gradientBar.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      state.stops[dragStopIndex].position = Math.round(pct);
+      renderPreview();
+      updateGradientBarVisuals();
+      const posInputs = colorList.querySelectorAll('.color-pos');
+      if (posInputs[dragStopIndex]) posInputs[dragStopIndex].value = state.stops[dragStopIndex].position;
+    });
+
+    document.addEventListener('touchmove', (e) => {
+      if (dragStopIndex === null) return;
+      e.preventDefault();
+      justDragged = true;
+      const rect = gradientBar.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, ((e.touches[0].clientX - rect.left) / rect.width) * 100));
+      state.stops[dragStopIndex].position = Math.round(pct);
+      renderPreview();
+      updateGradientBarVisuals();
+      const posInputs = colorList.querySelectorAll('.color-pos');
+      if (posInputs[dragStopIndex]) posInputs[dragStopIndex].value = state.stops[dragStopIndex].position;
+    }, { passive: false });
+
+    const endStopDrag = () => {
+      if (dragStopIndex !== null) {
+        dragStopIndex = null;
+        document.body.style.cursor = '';
+        setTimeout(() => { justDragged = false; }, 0);
+      }
+    };
+    document.addEventListener('mouseup', endStopDrag);
+    document.addEventListener('touchend', endStopDrag);
+
+    gradientBar.addEventListener('click', (e) => {
+      if (justDragged) { justDragged = false; return; }
+      if (e.target !== gradientBar) return;
+      if (state.mode !== 'gradient') return;
+      const rect = gradientBar.getBoundingClientRect();
+      const pct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+
+      const sorted = [...state.stops].sort((a, b) => a.position - b.position);
+      let color = sorted[0].color;
+      if (pct <= sorted[0].position) color = sorted[0].color;
+      else if (pct >= sorted[sorted.length - 1].position) color = sorted[sorted.length - 1].color;
+      else {
+        for (let i = 0; i < sorted.length - 1; i++) {
+          if (pct >= sorted[i].position && pct <= sorted[i + 1].position) {
+            const range = sorted[i + 1].position - sorted[i].position;
+            const t = range > 0 ? (pct - sorted[i].position) / range : 0;
+            color = lerpColor(sorted[i].color, sorted[i + 1].color, t);
+            break;
+          }
+        }
+      }
+      state.stops.push({ color, position: pct });
+      state.activeStop = state.stops.length - 1;
+      renderPreview();
+      renderGradientBar();
+    });
+
+    function renderMeshOverlay() {
+      meshOverlay.innerHTML = '';
+      if (state.mode !== 'mesh') return;
+
+      state.meshPoints.forEach((p, i) => {
+        const el = document.createElement('div');
+        el.className = 'mesh-point' + (i === state.activeMeshPoint ? ' active' : '');
+        el.style.left = (p.x * 100) + '%';
+        el.style.top = (p.y * 100) + '%';
+        el.style.background = p.color;
+        el.dataset.index = i;
+        el.setAttribute('aria-label', `Mesh point ${i + 1}`);
+        meshOverlay.appendChild(el);
+        makeMeshPointDraggable(el, i);
+      });
+    }
+
+    function makeMeshPointDraggable(el, index) {
+      const onStart = (e) => {
+        if (e.type === 'touchstart') e.preventDefault();
+        e.stopPropagation();
+        state.activeMeshPoint = index;
+        renderMeshOverlay();
+        renderColorList();
+
+        const move = (ev) => {
+          justDragged = true;
+          const rect = canvas.getBoundingClientRect();
+          const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+          const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+          const x = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+          const y = Math.max(0, Math.min(1, (cy - rect.top) / rect.height));
+          state.meshPoints[index].x = x;
+          state.meshPoints[index].y = y;
+          renderPreview();
+          const inputs = colorList.querySelectorAll('.color-pos');
+          if (inputs[index * 2]) inputs[index * 2].value = Math.round(x * 100);
+          if (inputs[index * 2 + 1]) inputs[index * 2 + 1].value = Math.round(y * 100);
+        };
+        const up = () => {
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+          document.removeEventListener('touchmove', move);
+          document.removeEventListener('touchend', up);
+          setTimeout(() => { justDragged = false; }, 0);
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+        document.addEventListener('touchmove', move, { passive: false });
+        document.addEventListener('touchend', up);
+      };
+      el.addEventListener('mousedown', onStart);
+      el.addEventListener('touchstart', onStart, { passive: false });
+    }
+
+    canvasContainer.addEventListener('click', (e) => {
+      if (justDragged) { justDragged = false; return; }
+      if (state.mode !== 'mesh') return;
+      if (e.target.classList.contains('mesh-point')) return;
+      if (e.target !== canvas && e.target !== canvasContainer) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      if (x < 0 || x > 1 || y < 0 || y > 1) return;
+
+      const px = Math.floor(x * canvas.width);
+      const py = Math.floor(y * canvas.height);
+      let color = '#FFFFFF';
+      try {
+        const data = ctx.getImageData(Math.max(0, Math.min(canvas.width - 1, px)), Math.max(0, Math.min(canvas.height - 1, py)), 1, 1).data;
+        color = rgbToHex(data[0], data[1], data[2]);
+      } catch (e) {}
+
+      state.meshPoints.push({ x, y, color });
+      state.activeMeshPoint = state.meshPoints.length - 1;
+      renderPreview();
+      renderColorList();
+    });
+
+    const picker = {
+      el: document.getElementById('color-picker'),
+      backdrop: document.getElementById('picker-backdrop'),
+      closeBtn: document.getElementById('picker-close'),
+      svArea: document.getElementById('sv-area'),
+      svCursor: document.getElementById('sv-cursor'),
+      hueBar: document.getElementById('hue-bar'),
+      hueCursor: document.getElementById('hue-cursor'),
+      hexInput: document.getElementById('picker-hex'),
+      preview: document.getElementById('picker-preview'),
+      hsv: { h: 0, s: 100, v: 100 },
+      targetIndex: -1,
+      isOpen: false
+    };
+
+    function openColorPicker(stopIndex, anchorEl) {
+      const rect = anchorEl ? anchorEl.getBoundingClientRect() : { left: window.innerWidth - 360, right: window.innerWidth - 320, top: 120 };
+      picker.targetIndex = stopIndex;
+      let color;
+      if (state.mode === 'gradient') {
+        color = state.stops[stopIndex].color;
+        state.activeStop = stopIndex;
+      } else {
+        color = state.meshPoints[stopIndex].color;
+        state.activeMeshPoint = stopIndex;
+      }
+      const hsv = hexToHsv(color);
+      picker.hsv.h = hsv.h;
+      picker.hsv.s = hsv.s;
+      picker.hsv.v = hsv.v;
+      updatePickerUI();
+
+      if (window.innerWidth > 640) {
+        const pw = 256, ph = 268;
+        let left = rect.left - pw - 14;
+        if (left < 16) left = rect.right + 12;
+        if (left + pw > window.innerWidth - 16) left = window.innerWidth - pw - 16;
+        let top = rect.top - 12;
+        if (top + ph > window.innerHeight - 16) top = window.innerHeight - ph - 16;
+        if (top < 16) top = 16;
+        picker.el.style.left = left + 'px';
+        picker.el.style.top = top + 'px';
+        picker.backdrop.classList.remove('open');
+      } else {
+        picker.el.style.left = '';
+        picker.el.style.top = '';
+        picker.backdrop.classList.add('open');
+      }
+
+      picker.el.classList.add('open');
+      picker.isOpen = true;
+      renderGradientBar();
+      renderColorList();
+      renderMeshOverlay();
+    }
+
+    function closeColorPicker() {
+      picker.el.classList.remove('open');
+      picker.backdrop.classList.remove('open');
+      picker.isOpen = false;
+      picker.targetIndex = -1;
+    }
+
+    picker.closeBtn.addEventListener('click', closeColorPicker);
+    picker.backdrop.addEventListener('click', closeColorPicker);
+
+    function updatePickerUI() {
+      picker.svArea.style.backgroundColor = `hsl(${picker.hsv.h}, 100%, 50%)`;
+      picker.svCursor.style.left = picker.hsv.s + '%';
+      picker.svCursor.style.top = (100 - picker.hsv.v) + '%';
+      picker.hueCursor.style.left = (picker.hsv.h / 360 * 100) + '%';
+      const hex = hsvToHex(picker.hsv.h, picker.hsv.s, picker.hsv.v);
+      picker.hexInput.value = hex.toUpperCase();
+      picker.preview.style.background = hex;
+      if (picker.targetIndex >= 0) {
+        if (state.mode === 'gradient') {
+          state.stops[picker.targetIndex].color = hex;
+        } else {
+          state.meshPoints[picker.targetIndex].color = hex;
+        }
+        renderPreview();
+        if (state.mode === 'gradient') renderGradientBar();
+        else { renderColorList(); renderMeshOverlay(); }
+      }
+    }
+
+    function pickerSVdrag(e) {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const rect = picker.svArea.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      picker.hsv.s = x * 100;
+      picker.hsv.v = (1 - y) * 100;
+      updatePickerUI();
+    }
+
+    function pickerHueDrag(e) {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const rect = picker.hueBar.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      picker.hsv.h = x * 360;
+      updatePickerUI();
+    }
+
+    picker.svArea.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      pickerSVdrag(e);
+      const move = ev => pickerSVdrag(ev);
+      const up = () => {
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+      };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
+    });
+
+    picker.svArea.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      pickerSVdrag(e);
+      const move = ev => { ev.preventDefault(); pickerSVdrag(ev); };
+      const up = () => {
+        document.removeEventListener('touchmove', move);
+        document.removeEventListener('touchend', up);
+      };
+      document.addEventListener('touchmove', move, { passive: false });
+      document.addEventListener('touchend', up);
+    }, { passive: false });
+
+    picker.hueBar.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      pickerHueDrag(e);
+      const move = ev => pickerHueDrag(ev);
+      const up = () => {
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+      };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
+    });
+
+    picker.hueBar.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      pickerHueDrag(e);
+      const move = ev => { ev.preventDefault(); pickerHueDrag(ev); };
+      const up = () => {
+        document.removeEventListener('touchmove', move);
+        document.removeEventListener('touchend', up);
+      };
+      document.addEventListener('touchmove', move, { passive: false });
+      document.addEventListener('touchend', up);
+    }, { passive: false });
+
+    picker.hexInput.addEventListener('input', (e) => {
+      let raw = e.target.value.trim().toUpperCase().replace(/[^0-9A-F]/g, '');
+      if (raw.length === 3) raw = raw.split('').map(c => c + c).join('');
+      if (raw.length === 6) {
+        const hsv = hexToHsv('#' + raw);
+        picker.hsv.h = hsv.h;
+        picker.hsv.s = hsv.s;
+        picker.hsv.v = hsv.v;
+        picker.svArea.style.backgroundColor = `hsl(${picker.hsv.h}, 100%, 50%)`;
+        picker.svCursor.style.left = picker.hsv.s + '%';
+        picker.svCursor.style.top = (100 - picker.hsv.v) + '%';
+        picker.hueCursor.style.left = (picker.hsv.h / 360 * 100) + '%';
+        picker.preview.style.background = '#' + raw;
+        if (picker.targetIndex >= 0) {
+          if (state.mode === 'gradient') state.stops[picker.targetIndex].color = '#' + raw;
+          else state.meshPoints[picker.targetIndex].color = '#' + raw;
+          renderPreview();
+          if (state.mode === 'gradient') renderGradientBar();
+          else { renderColorList(); renderMeshOverlay(); }
+        }
+      }
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (!picker.isOpen) return;
+      if (picker.el.contains(e.target) || picker.backdrop.contains(e.target)) return;
+      if (e.target.closest('.color-swatch')) return;
+      closeColorPicker();
+    });
+
+    document.getElementById('mode-group').addEventListener('click', (e) => {
+      if (!e.target.dataset.mode) return;
+      if (picker.isOpen) closeColorPicker();
+      state.mode = e.target.dataset.mode;
+      document.querySelectorAll('#mode-group .seg-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+
+      document.getElementById('gradient-bar-wrap').style.display = state.mode === 'gradient' ? '' : 'none';
+      document.getElementById('style-group').style.display = state.mode === 'gradient' ? '' : 'none';
+      document.getElementById('angle-group').style.display = (state.mode === 'gradient' && state.type !== 'radial') ? '' : 'none';
+      document.getElementById('softness-group').style.display = state.mode === 'mesh' ? '' : 'none';
+      document.getElementById('colors-label').textContent = state.mode === 'gradient' ? 'Color Stops' : 'Color Points';
+      document.getElementById('add-color').textContent = state.mode === 'gradient' ? '+ Add Stop' : '+ Add Point';
+      canvasContainer.classList.toggle('cursor-crosshair', state.mode === 'mesh');
+
+      renderPreview();
+      if (state.mode === 'gradient') renderGradientBar();
+      else renderColorList();
+    });
+
+    document.getElementById('type-group').addEventListener('click', (e) => {
+      if (!e.target.dataset.type) return;
+      state.type = e.target.dataset.type;
+      document.querySelectorAll('#type-group .seg-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      document.getElementById('angle-group').style.display = state.type === 'radial' ? 'none' : '';
+      renderPreview();
+      renderGradientBar();
+    });
+
+    function setAngleValue(val, fromInput = false) {
+      const clamped = Math.max(0, Math.min(360, Math.round(Number(val) || 0)));
+      state.angle = clamped;
+      document.getElementById('angle').value = clamped;
+      if (!fromInput) document.getElementById('angle-input').value = clamped;
+      document.getElementById('angle-value').textContent = `${clamped}°`;
+      renderPreview();
+      renderGradientBar();
+    }
+
+    document.getElementById('angle').addEventListener('input', (e) => {
+      setAngleValue(+e.target.value);
+    });
+
+    const angleInput = document.getElementById('angle-input');
+    angleInput.addEventListener('input', (e) => {
+      if (e.target.value === '') return;
+      setAngleValue(e.target.value, true);
+    });
+    angleInput.addEventListener('blur', (e) => {
+      setAngleValue(e.target.value === '' ? 0 : e.target.value, false);
+    });
+
+    function setSoftnessValue(val, fromInput = false) {
+      const clamped = Math.max(10, Math.min(150, Math.round(Number(val) || 50)));
+      state.meshSoftness = clamped;
+      document.getElementById('softness').value = clamped;
+      if (!fromInput) document.getElementById('softness-input').value = clamped;
+      document.getElementById('softness-value').textContent = `${clamped}%`;
+      renderPreview();
+      updateMeta();
+    }
+
+    document.getElementById('softness').addEventListener('input', (e) => {
+      setSoftnessValue(+e.target.value);
+    });
+
+    const softnessInput = document.getElementById('softness-input');
+    softnessInput.addEventListener('input', (e) => {
+      if (e.target.value === '') return;
+      setSoftnessValue(e.target.value, true);
+    });
+    softnessInput.addEventListener('blur', (e) => {
+      setSoftnessValue(e.target.value === '' ? 50 : e.target.value, false);
+    });
+
+    document.getElementById('ratio-group').addEventListener('click', (e) => {
+      if (!e.target.dataset.ratio) return;
+      state.ratio = e.target.dataset.ratio;
+      document.querySelectorAll('#ratio-group .seg-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      renderPreview();
+    });
+
+    document.getElementById('quality-group').addEventListener('click', (e) => {
+      if (!e.target.dataset.quality) return;
+      state.quality = +e.target.dataset.quality;
+      document.querySelectorAll('#quality-group .seg-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      renderPreview();
+    });
+
+    function setGrainValue(val, fromInput = false) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+      state.grain = clamped;
+      document.getElementById('grain-intensity').value = clamped;
+      if (!fromInput) document.getElementById('grain-value-input').value = clamped;
+      renderPreview();
+    }
+
+    function toggleGrain() {
+      state.grainEnabled = !state.grainEnabled;
+      const toggle = document.getElementById('grain-toggle');
+      toggle.classList.toggle('on', state.grainEnabled);
+      toggle.setAttribute('aria-checked', state.grainEnabled ? 'true' : 'false');
+      document.getElementById('grain-control').style.display = state.grainEnabled ? '' : 'none';
+      if (state.grainEnabled && state.grain === 0) setGrainValue(30);
+      else renderPreview();
+    }
+
+    document.getElementById('grain-toggle').addEventListener('click', toggleGrain);
+    document.getElementById('grain-toggle').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleGrain();
+      }
+    });
+
+    document.getElementById('grain-intensity').addEventListener('input', (e) => {
+      setGrainValue(+e.target.value);
+    });
+
+    const grainInput = document.getElementById('grain-value-input');
+    grainInput.addEventListener('input', (e) => {
+      if (e.target.value === '') return;
+      setGrainValue(e.target.value, true);
+    });
+    grainInput.addEventListener('blur', (e) => {
+      setGrainValue(e.target.value === '' ? 0 : e.target.value, false);
+    });
+
+    document.getElementById('add-color').addEventListener('click', () => {
+      if (state.mode === 'gradient') {
+        const sorted = [...state.stops].sort((a, b) => a.position - b.position);
+        let bestPos = 50, bestColor = '#FFFFFF', maxGap = 0;
+        for (let i = 0; i < sorted.length - 1; i++) {
+          const gap = sorted[i + 1].position - sorted[i].position;
+          if (gap > maxGap) {
+            maxGap = gap;
+            bestPos = Math.round(sorted[i].position + gap / 2);
+            bestColor = lerpColor(sorted[i].color, sorted[i + 1].color, 0.5);
+          }
+        }
+        state.stops.push({ color: bestColor, position: bestPos });
+        state.activeStop = state.stops.length - 1;
+        renderPreview();
+        renderGradientBar();
+      } else {
+        const colors = state.meshPoints.map(p => p.color);
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        state.meshPoints.push({
+          x: 0.3 + Math.random() * 0.4,
+          y: 0.3 + Math.random() * 0.4,
+          color
+        });
+        state.activeMeshPoint = state.meshPoints.length - 1;
+        renderPreview();
+        renderColorList();
+      }
+    });
+
+    document.getElementById('reverse-btn').addEventListener('click', () => {
+      if (state.mode === 'gradient') {
+        state.stops = state.stops.map(s => ({ ...s, position: 100 - s.position }));
+        renderGradientBar();
+      } else {
+        state.meshPoints = state.meshPoints.map(p => ({ ...p, x: 1 - p.x }));
+        renderColorList();
+        renderMeshOverlay();
+      }
+      renderPreview();
+      showToast('Reversed');
+    });
+
+    document.getElementById('invert-btn').addEventListener('click', () => {
+      const invert = hex => {
+        const rgb = hexToRgb(hex);
+        return rgbToHex(255 - rgb.r, 255 - rgb.g, 255 - rgb.b);
+      };
+      if (state.mode === 'gradient') {
+        state.stops = state.stops.map(s => ({ ...s, color: invert(s.color) }));
+        renderGradientBar();
+      } else {
+        state.meshPoints = state.meshPoints.map(p => ({ ...p, color: invert(p.color) }));
+        renderColorList();
+        renderMeshOverlay();
+      }
+      renderPreview();
+      showToast('Inverted');
+    });
+
+    document.getElementById('distribute-btn').addEventListener('click', () => {
+      if (state.mode === 'gradient') {
+        const n = state.stops.length;
+        state.stops = state.stops
+          .sort((a, b) => a.position - b.position)
+          .map((s, i) => ({ ...s, position: Math.round((i / (n - 1)) * 100) }));
+        renderGradientBar();
+      } else {
+        const n = state.meshPoints.length;
+        state.meshPoints = state.meshPoints.map((p, i) => {
+          const angle = (i / n) * Math.PI * 2;
+          return { ...p, x: 0.5 + Math.cos(angle) * 0.35, y: 0.5 + Math.sin(angle) * 0.35 };
+        });
+        renderColorList();
+        renderMeshOverlay();
+      }
+      renderPreview();
+      showToast('Distributed');
+    });
+
+    document.getElementById('rotate-btn').addEventListener('click', () => {
+      if (state.mode === 'gradient') {
+        setAngleValue((state.angle + 180) % 360);
+      } else {
+        state.meshPoints = state.meshPoints.map(p => ({ ...p, x: 1 - p.y, y: p.x }));
+        renderColorList();
+        renderMeshOverlay();
+      }
+      renderPreview();
+      showToast('Rotated');
+    });
+
+    document.getElementById('shuffle-btn').addEventListener('click', () => {
+      if (state.mode === 'gradient') {
+        const colors = state.stops.map(s => s.color);
+        for (let i = colors.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [colors[i], colors[j]] = [colors[j], colors[i]];
+        }
+        state.stops.forEach((s, i) => s.color = colors[i]);
+        renderGradientBar();
+      } else {
+        const colors = state.meshPoints.map(p => p.color);
+        for (let i = colors.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [colors[i], colors[j]] = [colors[j], colors[i]];
+        }
+        state.meshPoints.forEach((p, i) => p.color = colors[i]);
+        renderColorList();
+        renderMeshOverlay();
+      }
+      renderPreview();
+      showToast('Shuffled');
+    });
+
+    document.getElementById('shift-hue-btn').addEventListener('click', () => {
+      const shift = 45;
+      const shiftColor = hex => {
+        const hsv = hexToHsv(hex);
+        hsv.h = (hsv.h + shift) % 360;
+        return hsvToHex(hsv.h, hsv.s, hsv.v);
+      };
+      if (state.mode === 'gradient') {
+        state.stops = state.stops.map(s => ({ ...s, color: shiftColor(s.color) }));
+        renderGradientBar();
+      } else {
+        state.meshPoints = state.meshPoints.map(p => ({ ...p, color: shiftColor(p.color) }));
+        renderColorList();
+        renderMeshOverlay();
+      }
+      renderPreview();
+      showToast('Hue Shifted');
+    });
+
+    function getAllPresets() {
+      return [...presets, ...customPresets];
+    }
+
+    function renderPresets() {
+      const grid = document.getElementById('presets-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const all = getAllPresets();
+      const filtered = currentPresetCategory === 'all'
+        ? all
+        : all.filter(p => p.category === currentPresetCategory);
+
+      document.getElementById('preset-count').textContent = `${filtered.length} preset${filtered.length !== 1 ? 's' : ''}`;
+
+      filtered.forEach((preset, index) => {
+        const card = document.createElement('div');
+        card.className = 'preset-card group relative flex flex-col gap-2 p-2 rounded-xl bg-zinc-100/70 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-white/[0.06] hover:border-zinc-300 dark:hover:border-white/20 hover:-translate-y-0.5 transition-all cursor-pointer';
+        card.dataset.index = index;
+
+        const safeColors = preset.colors.length >= 2 ? preset.colors : [preset.colors[0] || '#FF006E', preset.colors[0] || '#FF006E'];
+        const gradientStr = `linear-gradient(135deg, ${safeColors.join(', ')})`;
+        const dotsHtml = preset.colors.map(c => `<span class="w-2 h-2 rounded-full ring-1 ring-black/10 dark:ring-white/15" style="background:${c}"></span>`).join('');
+        const delBtnHtml = preset.isCustom
+          ? `<button class="preset-del-btn opacity-100 lg:opacity-0 lg:pointer-events-none lg:group-hover:opacity-100 lg:group-hover:pointer-events-auto absolute top-3 right-3 w-5 h-5 rounded-full bg-black/65 hover:bg-rose-600 text-white text-xs flex items-center justify-center transition-all cursor-pointer" data-custom-id="${preset.id}" title="Delete custom preset" aria-label="Delete custom preset">&times;</button>`
+          : '';
+
+        card.innerHTML = `
+          <div class="h-14 w-full rounded-lg shadow-inner" style="background: ${gradientStr}"></div>
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[11px] font-medium text-zinc-800 dark:text-zinc-200 truncate">${preset.name}</span>
+            <div class="flex items-center gap-1 shrink-0">${dotsHtml}</div>
+          </div>
+          ${delBtnHtml}
+        `;
+
+        card.addEventListener('click', (e) => {
+          const delBtn = e.target.closest('.preset-del-btn');
+          if (delBtn) {
+            e.stopPropagation();
+            deleteCustomPreset(delBtn.dataset.customId);
+            return;
+          }
+          applyPreset(preset);
+          document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+          card.classList.add('active');
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById('preset-categories').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('cat-chip')) return;
+      document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+      e.target.classList.add('active');
+      currentPresetCategory = e.target.dataset.cat;
+      renderPresets();
+    });
+
+    document.getElementById('save-preset-btn').addEventListener('click', () => {
+      let colors = state.mode === 'gradient'
+        ? state.stops.map(s => s.color)
+        : state.meshPoints.map(p => p.color);
+      if (colors.length < 2) colors = [colors[0] || '#FF006E', colors[0] || '#FF006E'];
+
+      let num = customPresets.length + 1;
+      const existingNames = new Set(customPresets.map(p => p.name));
+      while (existingNames.has(`Preset ${num}`)) num++;
+      const name = `Preset ${num}`;
+
+      const newPreset = {
+        id: 'custom-' + Date.now(),
+        name,
+        category: 'Custom',
+        colors,
+        type: state.mode === 'gradient' ? state.type : 'linear',
+        angle: state.angle,
+        isCustom: true
+      };
+
+      customPresets.push(newPreset);
+      safeStorageSet('gradient-studio-custom-presets', JSON.stringify(customPresets));
+      currentPresetCategory = 'Custom';
+      document.querySelectorAll('.cat-chip').forEach(c => c.classList.toggle('active', c.dataset.cat === 'Custom'));
+      renderPresets();
+      showToast('Saved to Custom Presets');
+    });
+
+    function deleteCustomPreset(id) {
+      customPresets = customPresets.filter(p => p.id !== id);
+      safeStorageSet('gradient-studio-custom-presets', JSON.stringify(customPresets));
+      renderPresets();
+      showToast('Preset deleted');
+    }
+
+    function applyPreset(preset) {
+      if (picker.isOpen) closeColorPicker();
+      const colors = preset.colors.length >= 2 ? preset.colors : [preset.colors[0] || '#FF006E', preset.colors[0] || '#FF006E'];
+      state.mode = 'gradient';
+      state.type = preset.type;
+      state.angle = preset.angle;
+      state.activeStop = 0;
+      state.stops = colors.map((color, i) => ({
+        color,
+        position: Math.round((i / (colors.length - 1)) * 100)
+      }));
+      setAngleValue(preset.angle);
+      document.querySelectorAll('#mode-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'gradient'));
+      document.querySelectorAll('#type-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.type === state.type));
+      document.getElementById('gradient-bar-wrap').style.display = '';
+      document.getElementById('style-group').style.display = '';
+      document.getElementById('angle-group').style.display = state.type === 'radial' ? 'none' : '';
+      document.getElementById('softness-group').style.display = 'none';
+      document.getElementById('colors-label').textContent = 'Color Stops';
+      document.getElementById('add-color').textContent = '+ Add Stop';
+      canvasContainer.classList.remove('cursor-crosshair');
+      renderPreview();
+      renderGradientBar();
+      showToast(preset.name + ' applied');
+    }
+
+    document.getElementById('random-btn').addEventListener('click', () => {
+      if (picker.isOpen) closeColorPicker();
+      if (state.mode === 'gradient') {
+        randomGradient();
+      } else {
+        randomMesh();
+      }
+    });
+
+    function randomGradient() {
+      const numStops = 2 + Math.floor(Math.random() * 3);
+      const baseHue = Math.random() * 360;
+      const spread = 60 + Math.random() * 120;
+      const colors = [];
+      for (let i = 0; i < numStops; i++) {
+        const h = (baseHue + (i / (numStops - 1)) * spread + (Math.random() - 0.5) * 30) % 360;
+        const s = 60 + Math.random() * 40;
+        const v = 50 + Math.random() * 40;
+        colors.push(hsvToHex(h, s, v));
+      }
+      state.activeStop = 0;
+      state.stops = colors.map((color, i) => ({
+        color,
+        position: Math.round((i / (numStops - 1)) * 100)
+      }));
+      setAngleValue(Math.floor(Math.random() * 36) * 10);
+      renderPreview();
+      renderGradientBar();
+      showToast('Randomized');
+    }
+
+    function randomMesh() {
+      const numPoints = 4 + Math.floor(Math.random() * 3);
+      const baseHue = Math.random() * 360;
+      state.activeMeshPoint = 0;
+      state.meshPoints = [];
+      for (let i = 0; i < numPoints; i++) {
+        const h = (baseHue + (i / numPoints) * 200 + (Math.random() - 0.5) * 40) % 360;
+        const s = 60 + Math.random() * 40;
+        const v = 50 + Math.random() * 40;
+        state.meshPoints.push({
+          x: 0.15 + Math.random() * 0.7,
+          y: 0.15 + Math.random() * 0.7,
+          color: hsvToHex(h, s, v)
+        });
+      }
+      renderPreview();
+      renderColorList();
+      showToast('Randomized');
+    }
+
+    document.getElementById('download-btn').addEventListener('click', () => {
+      renderExport((off) => {
+        off.toBlob((blob) => {
+          if (!blob) { showToast('Export failed'); return; }
+          downloadBlob(blob, `gradient-${state.ratio.replace(':', 'x')}-${state.type}-${Date.now()}.png`);
+          showToast('PNG downloaded');
+        }, 'image/png');
+      });
+    });
+
+    document.getElementById('download-svg').addEventListener('click', () => {
+      if (state.mode === 'mesh' || state.type === 'conic') return;
+      const { w, h } = getDimensions();
+      const sorted = [...state.stops].sort((a, b) => a.position - b.position);
+      const stops = sorted.map(s =>
+        `      <stop offset="${s.position}%" stop-color="${s.color}"/>`
+      ).join('\n');
+
+      let def;
+      if (state.type === 'linear') {
+        const angleRad = (state.angle - 90) * Math.PI / 180;
+        const cx = 0.5, cy = 0.5;
+        const len = Math.abs(Math.cos(angleRad)) + Math.abs(Math.sin(angleRad));
+        const halfLen = len / 2;
+        const x1 = (cx - Math.cos(angleRad) * halfLen) * 100;
+        const y1 = (cy - Math.sin(angleRad) * halfLen) * 100;
+        const x2 = (cx + Math.cos(angleRad) * halfLen) * 100;
+        const y2 = (cy + Math.sin(angleRad) * halfLen) * 100;
+        def = `    <linearGradient id="g" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%">\n${stops}\n    </linearGradient>`;
+      } else {
+        def = `    <radialGradient id="g" cx="50%" cy="50%" r="50%">\n${stops}\n    </radialGradient>`;
+      }
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <defs>
+ ${def}
+  </defs>
+  <rect width="100%" height="100%" fill="url(#g)"/>
+</svg>`;
+
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      downloadBlob(blob, `gradient-${state.type}-${Date.now()}.svg`);
+      showToast('SVG downloaded');
+    });
+
+    document.getElementById('copy-css').addEventListener('click', () => {
+      let css;
+      if (state.mode === 'gradient') {
+        const sorted = [...state.stops].sort((a, b) => a.position - b.position);
+        const stops = sorted.map(s => `${s.color} ${s.position}%`).join(', ');
+        if (state.type === 'linear')      css = `background: linear-gradient(${state.angle}deg, ${stops});`;
+        else if (state.type === 'radial') css = `background: radial-gradient(circle, ${stops});`;
+        else                              css = `background: conic-gradient(from ${state.angle}deg, ${stops});`;
+      } else {
+        const sorted = state.meshPoints.map((p, i) => ({ color: p.color, position: (i / (state.meshPoints.length - 1 || 1)) * 100 }));
+        const stops = sorted.map(s => `${s.color} ${Math.round(s.position)}%`).join(', ');
+        css = `background: linear-gradient(135deg, ${stops});`;
+      }
+      navigator.clipboard.writeText(css)
+        .then(() => showToast('CSS copied'))
+        .catch(() => showToast('Copy failed'));
+    });
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      safeStorageSet('gradient-studio-theme', theme);
+      const label = document.getElementById('theme-label');
+      if (label) label.textContent = theme === 'light' ? 'Dark' : 'Light';
+    }
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const nextTheme = state.theme === 'light' ? 'dark' : 'light';
+      setTheme(nextTheme);
+      showToast(`${nextTheme.charAt(0).toUpperCase() + nextTheme.slice(1)} mode active`);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'Escape') { if (picker.isOpen) closeColorPicker(); return; }
+      if (e.key === 't' || e.key === 'T') document.getElementById('theme-toggle').click();
+      if (e.key === 's' || e.key === 'S') document.getElementById('shuffle-btn').click();
+      if (e.key === 'r' || e.key === 'R') document.getElementById('random-btn').click();
+      if (e.key === 'd' || e.key === 'D') document.getElementById('download-btn').click();
+      if (e.key === 'c' || e.key === 'C') document.getElementById('copy-css').click();
+      if (e.key === 'm' || e.key === 'M') {
+        const newMode = state.mode === 'gradient' ? 'mesh' : 'gradient';
+        document.querySelector(`#mode-group [data-mode="${newMode}"]`).click();
+      }
+      if (e.key === 'i' || e.key === 'I') document.getElementById('invert-btn').click();
+      if (e.key === 'v' || e.key === 'V') document.getElementById('reverse-btn').click();
+      if (state.mode === 'gradient') {
+        if (e.key === '1') document.querySelector('#type-group [data-type="linear"]').click();
+        if (e.key === '2') document.querySelector('#type-group [data-type="radial"]').click();
+        if (e.key === '3') document.querySelector('#type-group [data-type="conic"]').click();
+      }
+    });
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        updateCanvasDisplay();
+        if (picker.isOpen) {
+          if (window.innerWidth <= 640) {
+            picker.backdrop.classList.add('open');
+          } else {
+            picker.backdrop.classList.remove('open');
+            if (!picker.el.style.left) {
+              picker.el.style.left = Math.max(16, window.innerWidth - 670) + 'px';
+              picker.el.style.top = '120px';
+            }
+          }
+        }
+      }, 100);
+    });
+
+    window.addEventListener('orientationchange', () => {
+      setTimeout(updateCanvasDisplay, 150);
+    });
+
+    setTheme(state.theme);
+    renderPresets();
+    renderGradientBar();
+    renderPreview();
+  </script>
+</body>
+</html>
